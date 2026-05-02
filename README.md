@@ -235,3 +235,11 @@ go vet ./...
 - `make run` → Server berjalan di `:8080`
 - Test create payment via `curl` untuk masing-masing provider
 - Verify webhook handling via manual HTTP POST
+
+
+### Summary Clean Architecture Notes:
+
+Request → Middleware (Logger, Recovery, RequestID)
+        → Handler (parse HTTP, call service, format response)
+        → Service (business logic, validation)
+        → Gateway (provider-specific API calls)
