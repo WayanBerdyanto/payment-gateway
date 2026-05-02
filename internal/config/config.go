@@ -28,6 +28,8 @@ type ServerConfig struct {
 	Port         int
 	ReadTimeout  time.Duration
 	WriteTimeout time.Duration
+	IdleTimeout  time.Duration
+	Debug        bool // Enable gin debug mode and verbose HTTP logging
 }
 
 // XenditConfig contains Xendit API credentials and settings.
@@ -75,6 +77,11 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("parse SERVER_WRITE_TIMEOUT: %w", err)
 	}
 
+	idleTimeout, err := time.ParseDuration(getEnv("SERVER_IDLE_TIMEOUT", "60s"))
+	if err != nil {
+		return nil, fmt.Errorf("parse SERVER_IDLE_TIMEOUT: %w", err)
+	}
+
 	// Resolve Midtrans URLs based on environment
 	midtransEnv := getEnv("MIDTRANS_ENVIRONMENT", "sandbox")
 	midtransBaseURL, midtransSnapURL := resolveMidtransURLs(midtransEnv)
@@ -89,6 +96,8 @@ func Load() (*Config, error) {
 			Port:         port,
 			ReadTimeout:  readTimeout,
 			WriteTimeout: writeTimeout,
+			IdleTimeout:  idleTimeout,
+			Debug:        getEnv("SERVER_DEBUG", "false") == "true",
 		},
 		Xendit: XenditConfig{
 			APIKey:        getEnv("XENDIT_API_KEY", ""),
