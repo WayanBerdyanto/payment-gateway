@@ -1,0 +1,448 @@
+basePath: /api/v1
+definitions:
+  github_com_wayanberdyanto_payment-gateway_internal_model.CreatePaymentRequest:
+    properties:
+      amount:
+        description: Amount is the total payment amount.
+        type: integer
+      channel_code:
+        description: ChannelCode is provider-specific channel (e.g., "ID_SHOPEEPAY",
+          "bca", "gopay").
+        type: string
+      currency:
+        description: Currency code (e.g., "IDR", "USD").
+        type: string
+      customer:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.CustomerInfo'
+        description: Customer contains the payer's information.
+      description:
+        description: Description is a human-readable description of the payment.
+        type: string
+      failure_redirect_url:
+        description: FailureRedirectURL is where the user is redirected after failed
+          payment.
+        type: string
+      items:
+        description: Items is the optional list of purchased items.
+        items:
+          $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ItemDetail'
+        type: array
+      order_id:
+        description: OrderID is the merchant-generated unique order identifier.
+        type: string
+      payment_method:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentMethodType'
+        description: PaymentMethod specifies the type of payment method.
+      provider:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType'
+        description: Provider specifies which payment gateway to use.
+      success_redirect_url:
+        description: SuccessRedirectURL is where the user is redirected after successful
+          payment.
+        type: string
+    type: object
+  github_com_wayanberdyanto_payment-gateway_internal_model.CustomerInfo:
+    properties:
+      address:
+        type: string
+      city:
+        type: string
+      country_code:
+        type: string
+      email:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      postal_code:
+        type: string
+    type: object
+  github_com_wayanberdyanto_payment-gateway_internal_model.ItemDetail:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      price:
+        type: integer
+      quantity:
+        type: integer
+    type: object
+  github_com_wayanberdyanto_payment-gateway_internal_model.PaymentMethodType:
+    enum:
+    - EWALLET
+    - VIRTUAL_ACCOUNT
+    - CREDIT_CARD
+    - BANK_TRANSFER
+    - QR_CODE
+    - PAYPAL
+    - CONVENIENCE_STORE
+    type: string
+    x-enum-varnames:
+    - PaymentMethodEWallet
+    - PaymentMethodVirtualAcc
+    - PaymentMethodCreditCard
+    - PaymentMethodBankTransfer
+    - PaymentMethodQRCode
+    - PaymentMethodPayPal
+    - PaymentMethodConvStore
+  github_com_wayanberdyanto_payment-gateway_internal_model.PaymentResponse:
+    properties:
+      amount:
+        description: Amount is the total payment amount.
+        type: integer
+      created_at:
+        description: CreatedAt is when the payment was created.
+        type: string
+      currency:
+        description: Currency is the payment currency.
+        type: string
+      expires_at:
+        description: ExpiresAt is when the payment link/token expires.
+        type: string
+      order_id:
+        description: OrderID is the merchant-generated order identifier.
+        type: string
+      payment_id:
+        description: PaymentID is the provider-generated payment identifier.
+        type: string
+      payment_method:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentMethodType'
+        description: PaymentMethod is the type of payment method used.
+      provider:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType'
+        description: Provider is the payment gateway used.
+      qr_code_url:
+        description: QRCodeURL is the URL for QR code image (if applicable).
+        type: string
+      raw_response:
+        additionalProperties: true
+        description: RawResponse stores the original provider response for debugging/learning.
+        type: object
+      redirect_url:
+        description: RedirectURL is the URL to redirect the user to complete payment
+          (if applicable).
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatusType'
+        description: Status is the current status of the payment.
+      token:
+        description: Token is the payment token (e.g., Midtrans Snap token).
+        type: string
+      virtual_account_number:
+        description: VirtualAccountNumber is the VA number for bank transfer (if applicable).
+        type: string
+    type: object
+  github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatus:
+    properties:
+      amount:
+        type: integer
+      currency:
+        type: string
+      order_id:
+        type: string
+      paid_at:
+        type: string
+      payment_id:
+        type: string
+      payment_method:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentMethodType'
+      provider:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType'
+      raw_response:
+        additionalProperties: true
+        type: object
+      status:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatusType'
+    type: object
+  github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatusType:
+    enum:
+    - PENDING
+    - PAID
+    - FAILED
+    - CANCELLED
+    - EXPIRED
+    - REFUNDED
+    - CHALLENGE
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusPaid
+    - StatusFailed
+    - StatusCancelled
+    - StatusExpired
+    - StatusRefunded
+    - StatusChallenge
+  github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType:
+    enum:
+    - xendit
+    - midtrans
+    - paypal
+    type: string
+    x-enum-varnames:
+    - ProviderXendit
+    - ProviderMidtrans
+    - ProviderPayPal
+  github_com_wayanberdyanto_payment-gateway_internal_model.WebhookEvent:
+    properties:
+      amount:
+        description: Amount is the payment amount.
+        type: integer
+      currency:
+        description: Currency is the payment currency.
+        type: string
+      event_type:
+        description: EventType is the provider-specific event type (e.g., "payment.succeeded").
+        type: string
+      order_id:
+        description: OrderID is the merchant-generated order identifier.
+        type: string
+      paid_at:
+        description: PaidAt is when the payment was completed (if applicable).
+        type: string
+      payment_id:
+        description: PaymentID is the provider-generated payment identifier.
+        type: string
+      provider:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType'
+        description: Provider identifies which gateway sent the webhook.
+      raw_payload:
+        additionalProperties: true
+        description: RawPayload stores the original webhook payload for debugging/learning.
+        type: object
+      status:
+        allOf:
+        - $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatusType'
+        description: Status is the payment status derived from the webhook.
+    type: object
+  github_com_wayanberdyanto_payment-gateway_pkg_response.ErrorDetail:
+    properties:
+      code:
+        type: integer
+      message:
+        type: string
+    type: object
+  github_com_wayanberdyanto_payment-gateway_pkg_response.Meta:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+    type: object
+  internal_handler.SuccessMessageSwag:
+    properties:
+      data: {}
+      message:
+        example: success
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  internal_handler.errorResponseSwag:
+    properties:
+      error:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_pkg_response.ErrorDetail'
+      success:
+        type: boolean
+    type: object
+  internal_handler.paymentResponseSwag:
+    properties:
+      data:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentResponse'
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  internal_handler.paymentStatusSwag:
+    properties:
+      data:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.PaymentStatus'
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  internal_handler.providerListSwag:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.ProviderType'
+        type: array
+      message:
+        type: string
+      meta:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_pkg_response.Meta'
+      success:
+        type: boolean
+    type: object
+  internal_handler.webhookEventSwag:
+    properties:
+      data:
+        $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.WebhookEvent'
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: Modular Payment Gateway with Gin and Clean Architecture.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Payment Gateway API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessMessageSwag'
+      summary: Service health check
+      tags:
+      - system
+  /payments:
+    post:
+      consumes:
+      - application/json
+      description: Initialize a payment request through the specified provider
+      parameters:
+      - description: Payment Request Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_wayanberdyanto_payment-gateway_internal_model.CreatePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_handler.paymentResponseSwag'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_handler.errorResponseSwag'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_handler.errorResponseSwag'
+      summary: Create a new payment
+      tags:
+      - payments
+  /payments/{provider}/{id}/cancel:
+    post:
+      description: Cancel an existing pending payment
+      parameters:
+      - description: Provider Name
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessMessageSwag'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_handler.errorResponseSwag'
+      summary: Cancel a payment
+      tags:
+      - payments
+  /payments/{provider}/{id}/status:
+    get:
+      description: Check the current status of a payment from the provider
+      parameters:
+      - description: Provider Name (xendit, midtrans, paypal)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: Payment/Order ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.paymentStatusSwag'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_handler.errorResponseSwag'
+      summary: Get payment status
+      tags:
+      - payments
+  /providers:
+    get:
+      description: Returns a list of payment providers that are currently configured
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.providerListSwag'
+      summary: List all active providers
+      tags:
+      - system
+  /webhooks/{provider}:
+    post:
+      consumes:
+      - application/json
+      description: Webhook receiver for provider notifications
+      parameters:
+      - description: Provider Name
+        in: path
+        name: provider
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.webhookEventSwag'
+      summary: Receive payment notification
+      tags:
+      - webhooks
+securityDefinitions:
+  BasicAuth:
+    type: basic
+swagger: "2.0"

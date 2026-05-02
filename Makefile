@@ -11,12 +11,15 @@ build:
 	$(GO) build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./cmd/server
 
 # Run the application
-run:
+swagger:
+	go run github.com/swaggo/swag/cmd/swag@latest init -g cmd/server/main.go -o docs/swagger --parseDependency --parseInternal
+
+run: swagger
 	$(GO) run ./cmd/server
 
 # Run tests
 test:
-	$(GO) test -v -race -coverprofile=coverage.out ./...
+	go test -v -race -coverprofile=coverage.out ./...
 
 # Run tests with coverage report
 test-coverage: test

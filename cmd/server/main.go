@@ -23,7 +23,28 @@ import (
 	"github.com/wayanberdyanto/payment-gateway/internal/payment/xendit"
 	"github.com/wayanberdyanto/payment-gateway/internal/service"
 	"github.com/wayanberdyanto/payment-gateway/pkg/httpclient"
+
+	_ "github.com/wayanberdyanto/payment-gateway/docs/swagger" // Swagger docs
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
+
+// @title           Payment Gateway API
+// @version         1.0
+// @description     Modular Payment Gateway with Gin and Clean Architecture.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8080
+// @BasePath  /api/v1
+
+// @securityDefinitions.basic  BasicAuth
 
 func main() {
 	logger := log.New(os.Stdout, "", log.LstdFlags|log.Lshortfile)
@@ -43,7 +64,6 @@ func main() {
 	)
 
 	// 3. Daftarkan providers ke registry
-	//    Hanya provider yang punya credentials yang akan diaktifkan.
 	registry := payment.NewRegistry()
 
 	if cfg.Xendit.APIKey != "" {
@@ -59,7 +79,7 @@ func main() {
 		logger.Println("✓ PayPal provider registered")
 	}
 
-	// 4. Buat service layer (orchestration / business logic)
+	// 4. Buat service layer
 	svc := service.NewPaymentService(registry, logger)
 
 	// 5. Setup Gin engine dengan middleware
@@ -67,16 +87,19 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	r := gin.New() // Gunakan gin.New() bukan gin.Default() agar kita kontrol middleware-nya
-	r.Use(middleware.Logger(logger))   // Custom structured logger
-	r.Use(middleware.Recovery(logger)) // Recovery dari panic
-	r.Use(middleware.RequestID())      // Tambahkan X-Request-ID ke setiap response
+	r := gin.New()
+	r.Use(middleware.Logger(logger))
+	r.Use(middleware.Recovery(logger))
+	r.Use(middleware.RequestID())
 
 	// 6. Daftarkan routes
 	paymentHandler := handler.NewPaymentHandler(svc, logger)
 	paymentHandler.RegisterRoutes(r)
 
-	// 7. Buat HTTP server dengan timeout yang aman
+	// Swagger route
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	// 7. Buat HTTP server
 	server := &http.Server{
 		Addr:         cfg.Server.Address(),
 		Handler:      r,
@@ -89,19 +112,14 @@ func main() {
 	go func() {
 		logger.Printf("🚀 Payment Gateway starting on %s", cfg.Server.Address())
 		logger.Println("───────────────────────────────────────────────────")
-		logger.Println("  POST /api/v1/payments                 → Create payment")
-		logger.Println("  GET  /api/v1/payments/:provider/:id/status → Get status")
-		logger.Println("  POST /api/v1/payments/:provider/:id/cancel → Cancel")
-		logger.Println("  POST /api/v1/webhooks/:provider        → Webhook receiver")
-		logger.Println("  GET  /api/v1/providers                 → List providers")
-		logger.Println("  GET  /health                           → Health check")
+		logger.Println("  Swagger UI: http://localhost:8080/swagger/index.html")
 		logger.Println("───────────────────────────────────────────────────")
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatalf("server error: %v", err)
 		}
 	}()
 
-	// 9. Graceful shutdown — tunggu signal SIGINT atau SIGTERM
+	// 9. Graceful shutdown
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit

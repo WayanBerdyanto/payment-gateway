@@ -1,10 +1,4 @@
-// Package handler provides HTTP handlers using the Gin framework.
-//
-// Clean Architecture Notes:
-//   - Handler hanya menangani HTTP concerns: parse request, kirim response
-//   - Business logic ada di service layer
-//   - Bergantung pada interface PaymentService (bukan concrete struct)
-//   - Semua response menggunakan pkg/response untuk format yang konsisten
+// Package handler provides HTTP handlers menggunakan Gin.
 package handler
 
 import (
@@ -17,7 +11,6 @@ import (
 )
 
 // PaymentService mendefinisikan kontrak yang dibutuhkan handler dari service layer.
-// Interface ini didefinisikan di sini (consumer), bukan di package service.
 type PaymentService interface {
 	CreatePayment(c *gin.Context, req *model.CreatePaymentRequest) (*model.PaymentResponse, error)
 	GetPaymentStatus(c *gin.Context, provider model.ProviderType, paymentID string) (*model.PaymentStatus, error)
@@ -56,10 +49,16 @@ func (h *PaymentHandler) RegisterRoutes(r *gin.Engine) {
 }
 
 // CreatePayment handles POST /api/v1/payments
-//
-// Request Body: model.CreatePaymentRequest (JSON)
-// Response 201: SuccessResponse[model.PaymentResponse]
-// Response 400: ErrorResponse
+// @Summary      Create a new payment
+// @Description  Initialize a payment request through the specified provider
+// @Tags         payments
+// @Accept       json
+// @Produce      json
+// @Param        request  body      model.CreatePaymentRequest  true  "Payment Request Payload"
+// @Success      201      {object}  paymentResponseSwag
+// @Failure      400      {object}  errorResponseSwag
+// @Failure      500      {object}  errorResponseSwag
+// @Router       /payments [post]
 func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 	var req model.CreatePaymentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -77,6 +76,15 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 }
 
 // GetPaymentStatus handles GET /api/v1/payments/:provider/:id/status
+// @Summary      Get payment status
+// @Description  Check the current status of a payment from the provider
+// @Tags         payments
+// @Produce      json
+// @Param        provider  path      string  true  "Provider Name (xendit, midtrans, paypal)"
+// @Param        id        path      string  true  "Payment/Order ID"
+// @Success      200       {object}  paymentStatusSwag
+// @Failure      404       {object}  errorResponseSwag
+// @Router       /payments/{provider}/{id}/status [get]
 func (h *PaymentHandler) GetPaymentStatus(c *gin.Context) {
 	provider := model.ProviderType(c.Param("provider"))
 	paymentID := c.Param("id")
@@ -91,6 +99,15 @@ func (h *PaymentHandler) GetPaymentStatus(c *gin.Context) {
 }
 
 // CancelPayment handles POST /api/v1/payments/:provider/:id/cancel
+// @Summary      Cancel a payment
+// @Description  Cancel an existing pending payment
+// @Tags         payments
+// @Produce      json
+// @Param        provider  path      string  true  "Provider Name"
+// @Param        id        path      string  true  "Payment ID"
+// @Success      200       {object}  SuccessMessageSwag
+// @Failure      400       {object}  errorResponseSwag
+// @Router       /payments/{provider}/{id}/cancel [post]
 func (h *PaymentHandler) CancelPayment(c *gin.Context) {
 	provider := model.ProviderType(c.Param("provider"))
 	paymentID := c.Param("id")
@@ -104,6 +121,14 @@ func (h *PaymentHandler) CancelPayment(c *gin.Context) {
 }
 
 // HandleWebhook handles POST /api/v1/webhooks/:provider
+// @Summary      Receive payment notification
+// @Description  Webhook receiver for provider notifications
+// @Tags         webhooks
+// @Accept       json
+// @Produce      json
+// @Param        provider  path      string  true  "Provider Name"
+// @Success      200       {object}  webhookEventSwag
+// @Router       /webhooks/{provider} [post]
 func (h *PaymentHandler) HandleWebhook(c *gin.Context) {
 	provider := model.ProviderType(c.Param("provider"))
 
@@ -130,12 +155,23 @@ func (h *PaymentHandler) HandleWebhook(c *gin.Context) {
 }
 
 // ListProviders handles GET /api/v1/providers
+// @Summary      List all active providers
+// @Description  Returns a list of payment providers that are currently configured
+// @Tags         system
+// @Produce      json
+// @Success      200  {object}  providerListSwag
+// @Router       /providers [get]
 func (h *PaymentHandler) ListProviders(c *gin.Context) {
 	providers := h.service.ListProviders()
 	response.List(c, providers, response.Meta{Total: len(providers)})
 }
 
 // HealthCheck handles GET /health
+// @Summary      Service health check
+// @Tags         system
+// @Produce      json
+// @Success      200  {object}  SuccessMessageSwag
+// @Router       /health [get]
 func (h *PaymentHandler) HealthCheck(c *gin.Context) {
 	response.OK(c, gin.H{"status": "ok"})
 }
