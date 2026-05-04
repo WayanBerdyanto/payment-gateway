@@ -17,9 +17,34 @@ import (
 // Config holds all application configuration.
 type Config struct {
 	Server   ServerConfig
+	Database DatabaseConfig
 	Xendit   XenditConfig
 	Midtrans MidtransConfig
 	PayPal   PayPalConfig
+}
+
+// DatabaseConfig contains MySQL connection settings.
+type DatabaseConfig struct {
+	Host     string
+	Port     int
+	User     string
+	Password string
+	Name     string
+	Charset  string
+	Loc      string // Timezone lokasi, contoh: Asia%2FJakarta
+	// Connection pool settings
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+}
+
+// DSN returns the MySQL Data Source Name string untuk GORM.
+// Format: user:pass@tcp(host:port)/dbname?charset=utf8mb4&parseTime=True&loc=Local
+func (d *DatabaseConfig) DSN() string {
+	return fmt.Sprintf(
+		"%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=%s",
+		d.User, d.Password, d.Host, d.Port, d.Name, d.Charset, d.Loc,
+	)
 }
 
 // ServerConfig contains HTTP server settings.
@@ -90,6 +115,24 @@ func Load() (*Config, error) {
 	paypalEnv := getEnv("PAYPAL_ENVIRONMENT", "sandbox")
 	paypalBaseURL := resolvePayPalURL(paypalEnv)
 
+	// Database config
+	dbPort, err := strconv.Atoi(getEnv("DB_PORT", "5432"))
+	if err != nil {
+		return nil, fmt.Errorf("parse DB_PORT: %w", err)
+	}
+	dbConnLifetime, err := time.ParseDuration(getEnv("DB_CONN_MAX_LIFETIME", "1h"))
+	if err != nil {
+		return nil, fmt.Errorf("parse DB_CONN_MAX_LIFETIME: %w", err)
+	}
+	dbMaxOpenConns, err := strconv.Atoi(getEnv("DB_MAX_OPEN_CONNS", "25"))
+	if err != nil {
+		return nil, fmt.Errorf("parse DB_MAX_OPEN_CONNS: %w", err)
+	}
+	dbMaxIdleConns, err := strconv.Atoi(getEnv("DB_MAX_IDLE_CONNS", "5"))
+	if err != nil {
+		return nil, fmt.Errorf("parse DB_MAX_IDLE_CONNS: %w", err)
+	}
+
 	cfg := &Config{
 		Server: ServerConfig{
 			Host:         getEnv("SERVER_HOST", "0.0.0.0"),
@@ -98,6 +141,18 @@ func Load() (*Config, error) {
 			WriteTimeout: writeTimeout,
 			IdleTimeout:  idleTimeout,
 			Debug:        getEnv("SERVER_DEBUG", "false") == "true",
+		},
+		Database: DatabaseConfig{
+			Host:            getEnv("DB_HOST", "localhost"),
+			Port:            dbPort,
+			User:            getEnv("DB_USER", "root"),
+			Password:        getEnv("DB_PASSWORD", ""),
+			Name:            getEnv("DB_NAME", "payment_gateway"),
+			Charset:         getEnv("DB_CHARSET", "utf8mb4"),
+			Loc:             getEnv("DB_LOC", "Local"),
+			MaxOpenConns:    dbMaxOpenConns,
+			MaxIdleConns:    dbMaxIdleConns,
+			ConnMaxLifetime: dbConnLifetime,
 		},
 		Xendit: XenditConfig{
 			APIKey:        getEnv("XENDIT_API_KEY", ""),
